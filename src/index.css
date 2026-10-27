@@ -1,0 +1,18 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-paper text-slate-700 antialiased font-sans; }
+h1, h2, h3 { @apply font-display text-ink; }
+:focus-visible { @apply outline-2 outline-offset-2 outline-brand; }
+.panel { @apply rounded-xl bg-white ring-1 ring-line; }
+.btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40; }
+.btn-ghost { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-slate-50 disabled:opacity-40; }
+.input { @apply min-h-[48px] w-full rounded-lg border border-slate-300 bg-white px-3.5 text-[15px] outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15; }
+.label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+.hint { @apply text-xs text-slate-500; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: no-preference) {
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s ease-out forwards; }
+  .fade-in { animation: fade 1.2s ease-out both; }
+}
