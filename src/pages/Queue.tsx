@@ -1,16 +1,15 @@
 import { usePatients } from '../store'
-import { DOCTORS, PRIORITY_META, order, type Priority } from '../data'
-import { PriorityBadge } from '../ui'
+import { PRIORITY_META, order, type Priority } from '../data'
 
 export default function Queue() {
-  const { patients, callNext, now } = usePatients()
+  const { patients, callNext, now, doctors } = usePatients()
   const waiting = patients.filter(p => p.status === 'Waiting').sort(order)
   const active = patients.filter(p => p.status === 'In consultation')
   const mins = (t: number) => Math.max(0, Math.round((now - t) / 60000))
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-3xl font-bold">Triage board</h1><p className="mt-1">{waiting.length} waiting · {active.length} with a doctor · {DOCTORS.filter(d => d.available).length} doctors free</p></div>
+        <div><h1 className="text-3xl font-bold">Triage board</h1><p className="mt-1">{waiting.length} waiting · {active.length} with a doctor · {doctors.filter(d => d.available).length} doctors free</p></div>
         <button className="btn !min-h-[48px] !px-5" onClick={callNext} disabled={!waiting.length}>Call next patient</button>
       </div>
       {active.length > 0 && <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 p-4"><b className="text-ink">With a doctor</b>{active.map(p => <span key={p.id} className="text-sm">{p.id} {p.name}, {p.department}</span>)}</div>}

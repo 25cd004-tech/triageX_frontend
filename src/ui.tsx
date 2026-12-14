@@ -36,13 +36,21 @@ export const Disclaimer = () => (
   <p className="hint">AI helps sort the queue. It does not diagnose. The doctor makes every clinical decision.</p>
 )
 
-const nav = [['/reception', 'Reception', 'desk'], ['/queue', 'Triage board', 'board'], ['/doctor', 'Doctor', 'steth'], ['/qr', 'Check-in QR', 'qr'], ['/admin', 'Insights', 'chart']]
+type NavItem = [string, string, string, string[]]
+const nav: NavItem[] = [
+  ['/reception', 'Reception', 'desk', ['receptionist', 'admin']],
+  ['/queue', 'Triage board', 'board', ['receptionist', 'doctor', 'admin']],
+  ['/doctor', 'Doctor', 'steth', ['doctor', 'admin']],
+  ['/qr', 'Check-in QR', 'qr', ['receptionist', 'admin']],
+  ['/admin', 'Insights', 'chart', ['admin']],
+]
 
-function Palette({ close }: { close: () => void }) {
+function Palette({ close, role }: { close: () => void; role: string }) {
   const { patients } = usePatients(); const go = useNavigate(); const [q, setQ] = useState('')
+  const canRegister = role === 'receptionist' || role === 'admin'
   const items = [
-    ...nav.map(([to, l]) => ({ k: to, label: `Go to ${l}`, to })),
-    { k: 'reg', label: 'Register a new patient', to: '/register' },
+    ...nav.filter(([, , , roles]) => roles.includes(role)).map(([to, l]) => ({ k: to, label: `Go to ${l}`, to })),
+    ...(canRegister ? [{ k: 'reg', label: 'Register a new patient', to: '/register' }] : []),
     ...patients.map(p => ({ k: p.id, label: `${p.name} · ${p.id} · ${p.priority}`, to: `/doctor?id=${p.id}` })),
   ].filter(i => i.label.toLowerCase().includes(q.toLowerCase())).slice(0, 8)
   return (
@@ -88,24 +96,28 @@ function AlertPopup() {
 }
 
 export function StaffLayout({ children }: { children?: ReactNode }) {
-  const { toasts, now, patients, muted, toggleMute } = usePatients(); const [open, setOpen] = useState(false)
+  const { toasts, now, patients, muted, toggleMute, logout, role, session } = usePatients()
+  const [open, setOpen] = useState(false); const go = useNavigate()
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(o => !o) } }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   }, [])
   const urgent = patients.filter(p => p.status === 'Waiting' && p.priority === 'P1').length
+  const links = nav.filter(([, , , roles]) => roles.includes(role))
+  const signOut = () => { logout(); go('/login', { replace: true }) }
   return (
     <div className="flex min-h-screen">
       <aside className="print:hidden sticky top-0 hidden h-screen w-60 shrink-0 flex-col bg-ink p-4 md:flex">
         <div className="px-2 py-2"><Logo light /></div>
         <nav className="mt-6 flex-1 space-y-1">
-          {nav.map(([to, label, ic]) => (
+          {links.map(([to, label, ic]) => (
             <NavLink key={to} to={to} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-white text-ink' : 'text-blue-100/80 hover:bg-white/10'}`}>
               <Icon n={ic} />{label}{to === '/queue' && urgent > 0 && <span className="ml-auto rounded-full bg-p1 px-2 text-xs text-white">{urgent}</span>}
             </NavLink>))}
         </nav>
-        <Link to="/register" className="btn mb-3"><Icon n="plus" c="h-4 w-4" />Register patient</Link>
-        <Link to="/login" className="flex items-center gap-3 px-3 py-2 text-sm text-blue-100/60 hover:text-white"><Icon n="out" />Sign out</Link>
+        {(role === 'receptionist' || role === 'admin') && <Link to="/register" className="btn mb-3"><Icon n="plus" c="h-4 w-4" />Register patient</Link>}
+        <div className="mb-2 px-3 text-xs text-blue-100/50">{session?.username} · {role}</div>
+        <button onClick={signOut} className="flex items-center gap-3 px-3 py-2 text-left text-sm text-blue-100/60 hover:text-white"><Icon n="out" />Sign out</button>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="print:hidden sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-paper/90 px-5 py-3 backdrop-blur md:px-8">
@@ -117,12 +129,12 @@ export function StaffLayout({ children }: { children?: ReactNode }) {
           <div className="ml-auto hidden text-right text-sm md:block"><b className="font-display text-ink">{new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</b><div className="hint">General Hospital · OPD</div></div>
         </header>
         <nav className="print:hidden flex gap-1 overflow-x-auto border-b border-line bg-white px-3 py-2 md:hidden">
-          {nav.map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-ink text-white' : 'text-slate-600'}`}>{l}</NavLink>)}
+          {links.map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-ink text-white' : 'text-slate-600'}`}>{l}</NavLink>)}
         </nav>
         <main className="mx-auto max-w-7xl p-5 md:p-8">{children ?? <Outlet />}</main>
       </div>
       <AlertPopup />
-      {open && <Palette close={() => setOpen(false)} />}
+      {open && <Palette close={() => setOpen(false)} role={role} />}
       <div className="fixed bottom-5 right-5 z-50 space-y-2" role="status">{toasts.map(t => <div key={t.id} className="animate-slide rounded-lg bg-ink px-4 py-3 text-sm text-white shadow-xl">{t.msg}</div>)}</div>
     </div>
   )

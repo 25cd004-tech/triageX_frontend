@@ -4,7 +4,6 @@ import { usePatients } from '../store'
 import { PRIORITY_META, order, type Patient } from '../data'
 import { PriorityBadge, Icon } from '../ui'
 import Scanner from '../Scanner'
-import PatientsChart from '../PatientsChart'
 
 const tabs = ['All', 'P1', 'P2', 'P3', 'P4']
 export default function Reception() {
@@ -21,7 +20,6 @@ export default function Reception() {
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line ring-1 ring-line md:grid-cols-4">
         {stats.map(([l, n]) => <div key={l} className="bg-white p-4"><dd className="font-display text-3xl font-bold text-ink">{n}</dd><dt className="text-sm">{l}</dt></div>)}
       </dl>
-      <PatientsChart />
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1 rounded-lg bg-white p-1 ring-1 ring-line">{tabs.map(t => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`min-h-[36px] rounded-md px-3 text-sm font-semibold ${tab === t ? 'bg-ink text-white' : 'text-slate-600'}`}>{t}</button>)}</div>
         <input className="input !min-h-[40px] max-w-xs" placeholder="Search name, token or phone" value={q} onChange={e => setQ(e.target.value)} />

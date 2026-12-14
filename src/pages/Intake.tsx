@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
-import { assess } from '../api'
 import { usePatients } from '../store'
-import { RED_FLAGS, SYMPTOM_CHIPS, PRIORITY_META, type Patient, type Vitals } from '../data'
+import { RED_FLAGS, SYMPTOM_CHIPS, PRIORITY_META, DEPARTMENTS, type Patient, type Vitals } from '../data'
 import { Disclaimer, Logo } from '../ui'
 
 const steps = ['About you', 'Symptoms', 'Vitals', 'Review']
@@ -13,6 +12,7 @@ export default function Intake({ mode }: { mode: 'patient' | 'reception' }) {
   const [step, setStep] = useState(0)
   const [f, setF] = useState({ name: '', age: '', gender: 'Female', phone: '', symptoms: '' })
   const [v, setV] = useState<Vitals>({})
+  const [deptOverride, setDeptOverride] = useState('')
   const [done, setDone] = useState<Patient | null>(null)
   const [busy, setBusy] = useState(false); const [tokenQr, setTokenQr] = useState('')
   useEffect(() => { if (done) QRCode.toDataURL(done.id, { width: 360, margin: 1, color: { dark: '#0B1F3A' } }).then(setTokenQr).catch(() => {}) }, [done])
@@ -24,9 +24,20 @@ export default function Intake({ mode }: { mode: 'patient' | 'reception' }) {
 
   async function submit() {
     setBusy(true)
-    const r = await assess(f.symptoms, v, Number(f.age) || 30)
-    const p: Patient = { id: `TX-${Math.floor(1000 + Math.random() * 9000)}`, name: f.name, age: Number(f.age) || 0, gender: f.gender, phone: f.phone, symptoms: f.symptoms, vitals: v, ...r, status: 'Waiting', arrivedAt: Date.now(), source: mode === 'patient' ? 'QR' : 'Reception' }
-    add(p); setDone(p); setBusy(false); toast(`${p.name} added to the queue`)
+    const p = await add({
+      name: f.name.trim(),
+      age: Number(f.age) || 0,
+      gender: f.gender,
+      phone: f.phone.trim(),
+      symptoms: f.symptoms.trim(),
+      vitals: v,
+      source: mode === 'patient' ? 'QR' : 'Reception',
+    }, { departmentOverride: mode === 'reception' && deptOverride ? deptOverride : undefined })
+    setBusy(false)
+    if (p) {
+      setDone(p)
+      toast(`${p.name} checked in · ${p.id}`)
+    }
   }
   const canNext = step === 0 ? f.name.trim() && f.age : step === 1 ? f.symptoms.trim() : true
 
@@ -68,6 +79,15 @@ export default function Intake({ mode }: { mode: 'patient' | 'reception' }) {
             {([['temp', 'Temperature (°C)'], ['hr', 'Heart rate (bpm)'], ['sys', 'Blood pressure, top number'], ['dia', 'Blood pressure, bottom number']] as const).map(([k, l]) => <div key={k}><label className="label">{l}</label><input className="input" type="number" inputMode="decimal" onChange={num(k)} /></div>)}
             <div className="col-span-2"><label className="label">Oxygen level, SpO₂ (%)</label><input className="input" type="number" inputMode="numeric" onChange={num('spo2')} /></div>
           </div>
+          {mode === 'reception' && (
+            <div>
+              <label className="label" htmlFor="dept-override">Assign department <span className="font-normal text-slate-500">(optional — overrides AI suggestion)</span></label>
+              <select id="dept-override" className="input" value={deptOverride} onChange={e => setDeptOverride(e.target.value)}>
+                <option value="">— Let AI decide —</option>
+                {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+          )}
         </>}
         {step === 3 && <dl className="divide-y divide-line text-sm">
           {[['Name', `${f.name}, ${f.age}, ${f.gender}`], ['Symptoms', f.symptoms], ['Vitals', Object.entries(v).map(([k, x]) => `${k} ${x}`).join(' · ') || 'Not provided']].map(([a, b]) => <div key={a} className="flex justify-between gap-4 py-3"><dt className="text-slate-500">{a}</dt><dd className="text-right font-medium text-ink">{b}</dd></div>)}
